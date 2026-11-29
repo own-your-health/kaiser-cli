@@ -11,7 +11,8 @@
 - docs/registration.md and docs/api.md: Kaiser's production access needs an
   email on a business or organization domain. Kaiser answers a request from
   a personal domain (Gmail and similar) by asking for it to be resubmitted;
-  the sandbox still works with one.
+  the sandbox still works with one. `kp registration` says so in a
+  production note.
 
 ## v0.3.2 — 2026-11-22
 

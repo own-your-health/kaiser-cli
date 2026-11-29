@@ -113,6 +113,7 @@ pub fn registration(config: &Config, environment: Environment) -> Registration {
                 "read-only until Kaiser approves the request; then Generate ID/Secret, shown once",
             )
             .note("Production waits on Kaiser's review of the request, answered by email; Kaiser publishes no time frame.")
+            .note("Production access needs the developer account's email on a business or organization domain: Kaiser answers a request from Gmail, Yahoo, AOL, me.com or a similar provider by asking for it to be resubmitted.")
             .note(format!(
                 "The sandbox's client comes first and needs no approval: `{}`.",
                 command(Environment::Sandbox)

@@ -186,6 +186,13 @@ fn registration_prints_the_portals_values_on_the_configured_port() {
         "http://127.0.0.1:7469/callback"
     );
     assert!(!labels(&v).contains(&"Sandbox Redirect URI".to_string()));
+    // Kaiser refuses a production request from a personal email domain.
+    assert!(v.to_string().contains("business or organization domain"));
+    kp(&home)
+        .arg("registration")
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("business or organization domain"));
     // --sandbox prints the sandbox's, on the configured port.
     kp(&home)
         .args(["config", "set", "redirect_port", "8123"])
@@ -205,6 +212,7 @@ fn registration_prints_the_portals_values_on_the_configured_port() {
         "http://127.0.0.1:8123/callback"
     );
     assert!(!labels(&v).contains(&"Production Redirect URI".to_string()));
+    assert!(!v.to_string().contains("business or organization domain"));
     kp(&home)
         .args(["registration", "--sandbox"])
         .assert()
