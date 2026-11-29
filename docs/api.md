@@ -458,6 +458,12 @@ sources below:
 
 - The sign-up (Azure AD B2C) asks for a "valid company email address" and
   took a personal one; its password must be 8 to 16 characters.
+- Production access does not take a personal one. On 2026-11-20 Kaiser's
+  CMS Interoperability Team answered a request from a
+  Gmail account: it does not accept personal email domains (Gmail, Yahoo,
+  AOL, me.com and similar) and wants the request resubmitted from a
+  business or organization address, after which it sends next steps. The
+  portal's status stayed "Pending" meanwhile.
 - The sandbox's redirect URI and "Generate ID/Secret" work as soon as the
   API is requested, before any approval, and the `http` loopback redirect
   `http://127.0.0.1:7469/callback` was accepted there.

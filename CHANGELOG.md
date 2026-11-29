@@ -8,6 +8,10 @@
   come only from `kp config set fhir_base` or from the sign-in endpoints in
   the discovery document of a server kp already allows (Kaiser's, or one on
   this machine for the sandbox). A test pins the refusal.
+- docs/registration.md and docs/api.md: Kaiser's production access needs an
+  email on a business or organization domain. Kaiser answers a request from
+  a personal domain (Gmail and similar) by asking for it to be resubmitted;
+  the sandbox still works with one.
 
 ## v0.3.2 — 2026-11-22
 

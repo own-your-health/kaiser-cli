@@ -23,8 +23,13 @@ Nothing on the portal, in Kaiser's guide or in its terms mentions a fee.
 
 ## Before you start
 
-- An email address. The sign-up asks for "valid company email address"; a
-  personal address was accepted.
+- An email address on a business or organization domain. The sign-up
+  asks for "valid company email address" but takes a personal one, and
+  the sandbox works with it. Production does not: Kaiser's CMS
+  Interoperability Team answers a production request from Gmail, Yahoo,
+  AOL, me.com or a similar provider by asking for it to be resubmitted
+  from a business or organization address. Its email lists no accepted
+  domains.
 - A password of 8 to 16 characters (longer is refused) with three of the
   four: lowercase letters, uppercase letters, digits, symbols.
 - A phone that takes a text or a call, for the portal's sign-in code.
@@ -100,7 +105,9 @@ website opens.
    Access**. The application's Details page lists the API under "APIs
    Consumed by this Application" with **Production Access Status**
    "Pending". Kaiser reviews the request and emails the decision; it
-   publishes no time frame.
+   publishes no time frame. A request from a personal email domain stays
+   "Pending" while Kaiser's email asks for a business address (see
+   [Before you start](#before-you-start)).
 3. On the same catalog page, signed in, choose the link
    "Patient_Access_API_Secured_Implementation Guide_V4". A popup downloads
    Kaiser's implementation guide (PDF). Its address needs the portal's
