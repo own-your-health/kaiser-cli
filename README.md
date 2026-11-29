@@ -46,8 +46,9 @@ From source: `make install`.
    step, and `kp registration` (production) or `kp registration --sandbox`
    prints what to enter. Kaiser's terms keep
    the client id and secret it issues confidential, so each household
-   registers its own. The sandbox works right away; production waits on
-   Kaiser's review, answered by email.
+   registers its own. The sandbox works right away. Production needs the
+   developer account's email on a business or organization domain, and
+   waits on Kaiser's review, answered by email.
 2. Store the client id and secret it gives you:
 
    ```sh
