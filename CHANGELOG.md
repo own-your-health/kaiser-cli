@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `kp registration` and docs/registration.md suggest the application name
+  `Family Health Records`: the portal refuses `Family Health Records (kp)`,
+  as it refuses any name with special characters such as parentheses.
 - url 2.5.9 (RUSTSEC-2026-0592). kp names a refused server by its origin,
   and on url 2.5.8 an address nested in many `blob:` prefixes overflowed
   the stack there: kp aborted instead of exiting 2. Such an address could

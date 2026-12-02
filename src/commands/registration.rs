@@ -28,7 +28,7 @@ their own computer to download their own health-plan claims and coverage, and th
 family members they act for on kp.org, into their own files. It sends the records to no one \
 else.";
 
-pub const NAME_EXAMPLE: &str = "Family Health Records (kp)";
+pub const NAME_EXAMPLE: &str = "Family Health Records";
 
 /// The step-by-step guide, where someone with a release binary and no
 /// repository can open it.
@@ -83,7 +83,7 @@ pub fn registration(config: &Config, environment: Environment) -> Registration {
     .field_with_note(
         "Application Name (Public)",
         NAME_EXAMPLE,
-        "or a name of your own; members see it on kp.org's list of apps with access, it cannot be edited after saving, and Kaiser asks for no names like test or validation",
+        "or a name of your own, in letters, digits and spaces: the portal refuses special characters such as parentheses; members see it on kp.org's list of apps with access, it cannot be edited after saving, and Kaiser asks for no names like test or validation",
     )
     .field_with_note(
         "Application Description",

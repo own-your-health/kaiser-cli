@@ -82,7 +82,7 @@ Choose **Add Application**. The dialog "Create New Application":
 
 | Field | What to enter |
 |---|---|
-| Application Name (Public) | A name the members you sign in will recognise, for example `Family Health Records (kp)`. Kaiser shows it to members on kp.org's list of apps with access and asks for no names like "test" or "validation". It cannot be edited after saving. |
+| Application Name (Public) | A name the members you sign in will recognise, for example `Family Health Records`. The portal refuses special characters such as parentheses ("Special characters are not allowed."). Kaiser shows it to members on kp.org's list of apps with access and asks for no names like "test" or "validation". It cannot be edited after saving. |
 | Application Website | `https://github.com/own-your-health/kaiser-cli`, or your own copy. |
 | Application Description | `A command-line tool that a Kaiser Permanente member runs on their own computer to download their own health-plan claims and coverage, and those of the family members they act for on kp.org, into their own files. It sends the records to no one else.` Members see it too. It cannot be edited after saving. |
 | Persona or Type | **Developer** |
