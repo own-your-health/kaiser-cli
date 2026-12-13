@@ -162,6 +162,11 @@ output is already the NDJSON stream.
 | 5 | Kaiser or the network failed, partway through an export too; the keychain is out of reach (`error.reason` is `keychain_unreachable`: the process outlived its login session, or runs with another HOME); or another kp held the lock on the stored sign-ins for too long |
 | 6 | a command that asks first (`auth reset`, `profiles remove`, `profiles leftovers --remove`) without a terminal to ask on and without `--force` |
 
+A key that was not given is exit 1 from every command but `auth key`, and exit 3
+from `auth key` (cli-common's `auth key` contract, DESIGN.md §1.4). A script that
+must tell "allow the keychain's dialog" from "sign in again" reads `error.reason`:
+`key_not_read` is the dialog, whatever the exit code.
+
 ## Profiles
 
 What kp keeps for a profile is its sign-ins, the vault entries `<storage
