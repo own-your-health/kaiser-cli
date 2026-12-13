@@ -83,9 +83,35 @@ fn reset(ctx: &Ctx, force: bool) -> Result<(), CliError> {
         state_file.clear()?;
         Ok(gone + ctx.vault.clear()?)
     })?;
-    let v = json!({ "sessions_removed": removed });
-    output::emit(ctx.json(), "auth-reset", v, |_| {
+    // The profiles of this config that listed members: each signs in again, after
+    // the client is stored again.
+    let again: Vec<String> = match ctx.configured() {
+        Ok(profiles) => profiles
+            .names()
+            .filter(|n| {
+                profiles
+                    .settings::<crate::config::ProfileSettings>(n)
+                    .is_ok_and(|s| !s.grants.is_empty())
+            })
+            .map(|n| format!("`{BIN} auth login --profile {n}`"))
+            .collect(),
+        Err(_) => Vec::new(),
+    };
+    let mut v = json!({ "sessions_removed": removed });
+    v["remedy"] = if again.is_empty() {
+        format!("store the client again: `{BIN} auth set-credential`").into()
+    } else {
+        format!(
+            "store the client again with `{BIN} auth set-credential`, then sign in again: {}",
+            again.join(", ")
+        )
+        .into()
+    };
+    output::emit(ctx.json(), "auth-reset", v, |v| {
         println!("Removed {removed} stored secret(s) and the vault's key.");
+        if let Some(r) = v["remedy"].as_str() {
+            println!("{}{}", r[..1].to_uppercase(), &r[1..]);
+        }
     });
     Ok(())
 }

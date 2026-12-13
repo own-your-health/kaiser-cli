@@ -86,6 +86,9 @@ Medical records are the most sensitive data a household has.
   held to the session the run has. A run ends at its first failed renewal
   (`FhirClient` keeps it; `export::skippable` asks before a skip) and at its
   next request once its sign-in was removed.
+- A member listed with no stored sign-in (`credential_in_keychain` false) is
+  what a sign-in cut off between those two writes, or an `auth reset`, leaves:
+  `auth login` mends it, and nothing in the vault is left that no member names.
 - Every write and removal of a sign-in holds the refresh lock and checks there
   that the profile is still configured. The member goes into the config before
   its session goes into the vault. `auth status` and `patients list --status`
