@@ -47,9 +47,12 @@ Medical records are the most sensitive data a household has.
 
 - Profiles: one per kp.org account (`adult1`), in the config only. Every
   command that uses a sign-in (`auth login|status|logout`, `patients`,
-  `records`, `api`) needs `--profile <NAME>` or `KP_PROFILE`; there is no
-  default, and a lone profile is never picked (exit 2, listing them).
-  `orgs`, `profiles`, `config`, `auth set-credential` and `info` take none.
+  `records`, `api`) needs `--profile <NAME>`, checked with
+  `pk_med_records::require_profile` (`Ctx::profile`) before the vault or the
+  network; there is no default, nothing else names one, and a lone profile is
+  never picked (exit 2, listing them). `main` refuses the flag for the others
+  (`Command::without_profile`); `tests/profile_required.rs` has every command,
+  so add a new one there.
   A profile's grants (organization, member id, label) are its settings in
   the config.
 - Every secret is in kp's vault (cli-common `pk_cli_auth::vault`):
@@ -76,20 +79,33 @@ Medical records are the most sensitive data a household has.
   environment, the guide's URL, that environment's `kp registration`
   command and its `set-credential` command (`registration::missing`).
 - A member's sign-in is pk-med-smart's session, the vault entry
-  `<profile>/<org>/<FHIR patient id>` (`ProfileSessions`). Errors never name
+  `<storage name>/<org>/<FHIR patient id>` (`ProfileSessions`), which a rename
+  leaves alone. Errors never name
   it, since it holds the member's id. Renewal runs under the family's
-  refresh lock, so two `kp` runs never spend one refresh token twice.
+  refresh lock, so two `kp` runs never spend one refresh token twice, and is
+  held to the session the run has. A run ends at its first failed renewal
+  (`FhirClient` keeps it; `export::skippable` asks before a skip) and at its
+  next request once its sign-in was removed.
+- Every write and removal of a sign-in holds the refresh lock and checks there
+  that the profile is still configured. The member goes into the config before
+  its session goes into the vault. `auth status` and `patients list --status`
+  tell a damaged sign-in, which is its row's error, from a keychain that did not
+  give the key, which is the command's.
 - The sign-in opens Chrome in the profile's own browser profile
-  (`SignInWindow`, `browser-profile-<profile>`), so one kp.org account's
+  (`SignInWindow`, `browser-profile-<storage name>`), so one kp.org account's
   cookies never sign in another; `profiles remove` deletes it. kp never
   fills Kaiser's sign-in or consent page: kp.org's terms forbid automated
   access (docs/api.md).
 - kp v0.1.x kept one Keychain item per secret and a `state.json`;
   `kp profiles migrate <NAME>` moves them into the vault and the profile,
-  locally, each old item costing one dialog, once.
+  locally, each old item costing one dialog, once. A move that stopped partway
+  is finished before that profile is removed or the row moved elsewhere
+  (`profiles::half_moved`). `auth reset` deletes the items `state.json` lists,
+  unread.
 - Tests and `make verify` never read the real Keychain:
   `KP_KEYCHAIN_SERVICE` names an empty service for the surface tests and
-  `smoke`, with the vault beside their scratch config; the in-process
+  `smoke`, with the vault (`vault/<service>/`) and the refresh lock beside
+  their scratch config; the in-process
   tests give the vault cli-common's `MemoryKeys` and a temporary
   directory.
 - If a `kp` call hangs, it waits on a Keychain approval. Stop calling it and

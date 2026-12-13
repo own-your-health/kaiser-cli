@@ -1,0 +1,37 @@
+{
+  "config": {
+    "fhir_base": "http://127.0.0.1:9/fhir",
+    "profiles": {
+      "adult1": {
+        "grants": [
+          {
+            "id": "pat-0001",
+            "organization": "kaiser-health-plan-sandbox",
+            "label": "adult1",
+            "relationship": "self",
+            "fhir_user": "Patient/pat-0001",
+            "signed_in_at": "2026-01-02T03:04:05Z"
+          }
+        ]
+      },
+      "adult2": {
+        "grants": [
+          {
+            "id": "pat-0001",
+            "organization": "kaiser-health-plan-sandbox",
+            "label": "adult2",
+            "relationship": "self",
+            "fhir_user": "Patient/pat-0001",
+            "signed_in_at": "2026-01-02T03:04:05Z"
+          }
+        ]
+      }
+    }
+  },
+  "vault": {
+    "e095699b93b5d3d61655c9011ec05cafd85bd8c4814c0a5334e78478c37ab6ff.pkv": "UEtWMZXu9VDw8+jWSNgeYPOKfzwfG/3CYPKAitXQxdxEbIjYZe0VQochNUz0hDyIT53AQN1HaN7jQyd6/trjPA0B7miO6mpAQJNtDHxh7SUMkEvjs/dmDPIGssI52hcyVpqcvlY1FSl35OSTuMZ5zhjiQKxNBNjcAGFLej6gzJ9GM9x6BV2baI4UpHJ2WGle77GWNHtZpJkmkoJV",
+    "69d4713ddac7b7adf4ecfb242531b755686e91f407e18ad25f0b13aea3f6a440.pkv": "UEtWMQgmDhPJ4BalQ8AHaWBrnPn7GMUyTOxW+h36HnQkhtfoES3V/Z6Nuqeq+Gp9oUcJnVpvIwXMz3XHIETn0Dv3aqhLySw5yzcebzGlpLSfp5SSmMjdUG/XTtp7iij/nFUr3d1jolK3JGZJg912tEuOKqZSurioqXnJOXAt3lBRY7usJdOHGQ4LhfMVJl8Uhe0dCMiLLLZGdvf96vCs/isv0b5zq7L9d2hRVnEjNDKZwxgt0sslEZ7skuKlidwGOFWVHhsEulevyIpZk5DQcR0eWIFmBXD5Xz+oiE6x9aNb37J1XhFwaIpK0L3HK0RKlEGwQRn8tYy1knb8uc0yJ8cq0P/OSRnfhri/Qscoc7m7T/mCqxW+tQj8ky9Uegp7S3wnNiR1CbNRolzei6iyZnEMR2NGefhf5sc6ncqVd7kBG68HaGlmHmEtWPE6UchMUw6F2rOHjjomjqaAGRnWX9fRKNRKb5n6pR6gcrrSaiDsMN3KsT7U/0NI8iNpj4QxB+FiO3U/bqO3Sf04qUOP7Xm2GaQpti+mqgEm/FbWNVOLpY7exDi829X4BMcbvStgEBnNpqHUw1Ejnd+2b6x4i8MvUPYAeQ7/xHjuhoWL+MsFXYBeutKcG+mUoeNOiNN7f9CyfU7swZnsbJAe5303a/PV7As1WUKHwWPEh2Lk5Nzqk6vwy+lR+JLQuC1h22c6uDCYfMvCe7oVotO0k/GU93tAu5eebHUd+jh0sNTOeWZAxMwohtkshQ==",
+    "c7584691ae46a77948f05786ee8f2039b36e51e8c2f581f06a511fd66218f6ed.pkv": "UEtWMaO5cytmlbT0bMZ7t9PgsejHynXPlTbu4X9Kc8RRR8DTA1rIEVjhnj15sFvVLurGJ0ElTAaLmnnJzk9jLEAz5bjIIOC4WAYnW89W18H4bDeKh58+cEHdE+/M3EgkiOvp94yTscyuV/joM1eTHotGflk13RpXjxQQR2yehDfyYyLWGfYpoY1yNoVS/cNNwuL2dOS3DuS86ErEhDD23ZxHCv73WHG10z5IERtuBfwXl6yCZYbKHpc3SkwKwJiIUhPVdC35a+Xy9Z2CwuPC7/G9JpigZ9HnAwknHlZzcz3B4ogIK/wG7zFxFPT0AhDgCIR1zgpckYUw97VVX2Pr8UvO68NV+kp0cuFwcHOnLgeSIWEg5OgLCfRaHsFEXRYKhjj9cwVaxFLhHd/sQqGUWJvl0PJ8fEjgKwbDuNFYu8KYYCGrHmRp9QcPrnFOUHDFu4KRAl2bA0pUTEjAlph9JnU/A2TyCQp8hWowLY5vSwq6IpaBsmPa6qYn59lsRWrUzU3o3zHfJM/IFOH0t8iCBsUtQB+6howhHbRoypuLR7NCcNmF0mu2o/JDSW0wH4bXN+jnB0MbaqeMF84VFL+dOUauiggXCov+x8yZb9W7TXL2nEJ5Bq9Fy7NTDh22MzE5Ya94uYEi83Kb+hsnl4WNqSPWJdyzyCm05nxWPtTgwePsGQrTfNN6K5Q8VwuHhbPtPy16l1vrOX+TROtYM3p7GWdX/S4Q0tegLCE/jcSaUY3sCj/fR95kFQ=="
+  },
+  "vault_key": "{\"format\":1,\"key\":\"abababababababababababababababababababababababababababababababab\"}"
+}

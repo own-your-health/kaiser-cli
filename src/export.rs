@@ -64,6 +64,18 @@ fn skip_code(err: &CliError) -> &'static str {
     }
 }
 
+/// An error of one item, to record as a skip; as the error, one that ends the
+/// export: `stops`, or a token that could not be renewed, whatever the reason
+/// (`FhirClient::skippable`), which would be the error of all that is left.
+fn skippable<T: Transport>(fhir: &FhirClient<T>, e: CliError) -> Result<CliError, CliError> {
+    let e = fhir.skippable(e)?;
+    if stops(&e) {
+        Err(e)
+    } else {
+        Ok(e)
+    }
+}
+
 /// Pull everything for `patient` into `w`.
 pub fn run<T: Transport, W: Write>(
     fhir: &FhirClient<T>,
@@ -83,8 +95,10 @@ pub fn run<T: Transport, W: Write>(
         Ok(r) => {
             w.resource(&r)?;
         }
-        Err(e) if stops(&e) => return Err(e),
-        Err(e) => w.skip(Skip::resource("Patient", "", skip_code(&e), e.message())),
+        Err(e) => {
+            let e = skippable(fhir, e)?;
+            w.skip(Skip::resource("Patient", "", skip_code(&e), e.message()))
+        }
     }
 
     for &resource_type in SEARCHES {
@@ -116,8 +130,8 @@ pub fn run<T: Transport, W: Write>(
                     ));
                 }
             }
-            Err(e) if stops(&e) => return Err(e),
             Err(e) => {
+                let e = skippable(fhir, e)?;
                 let code = if e.exit_code() == 4 {
                     skip::UNSUPPORTED
                 } else {
@@ -152,13 +166,15 @@ pub fn run<T: Transport, W: Write>(
             Ok(r) => {
                 w.resource(&r)?;
             }
-            Err(e) if stops(&e) => return Err(e),
-            Err(e) => w.skip(Skip::resource(
-                resource_type.as_str(),
-                id.as_str(),
-                skip_code(&e),
-                e.message(),
-            )),
+            Err(e) => {
+                let e = skippable(fhir, e)?;
+                w.skip(Skip::resource(
+                    resource_type.as_str(),
+                    id.as_str(),
+                    skip_code(&e),
+                    e.message(),
+                ))
+            }
         }
     }
     Ok(())

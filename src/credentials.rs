@@ -6,7 +6,7 @@
 //! so neither is ever printed, put in a plain file or taken from argv.
 
 use pk_cli_auth::vault::Vault;
-use pk_cli_core::CliError;
+use pk_cli_core::{CliError, Reason};
 use pk_cli_secrets::Secret;
 use serde::{Deserialize, Serialize};
 
@@ -82,7 +82,16 @@ pub fn read_client(
     vault: &Vault,
     environment: Environment,
 ) -> Result<Option<ClientCredentials>, CliError> {
-    vault.get_json(&client_entry(environment))
+    vault.get_json(&client_entry(environment)).map_err(|e| {
+        match e.reason() {
+            // Only this entry: storing the client again replaces it.
+            Some(Reason::CredentialUnreadable) => e.with_remedy(format!(
+                "store it again with `{} --overwrite`",
+                crate::commands::registration::store_command(environment)
+            )),
+            _ => crate::commands::lost_key(e),
+        }
+    })
 }
 
 /// Whether an environment's client is stored, from its vault file alone

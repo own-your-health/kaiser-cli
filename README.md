@@ -103,20 +103,21 @@ production's lifetimes.
 ## Use
 
 ```sh
-export KP_PROFILE=adult1                          # or --profile adult1 on each
-kp patients list                                  # who is signed in
-kp records export --ndjson --patient adult1       # records-stream/v1 on stdout
-kp records export --ndjson --since 2026-01-01     # only what changed since
-kp api GET 'ExplanationOfBenefit?patient=<id>'    # one read, the raw answer
+kp patients list --profile adult1                         # who is signed in
+kp records export --profile adult1 --ndjson --patient adult1   # records-stream/v1 on stdout
+kp records export --profile adult1 --ndjson --since 2026-01-01 # only what changed since
+kp api --profile adult1 GET 'ExplanationOfBenefit?patient=<id>' # one read, the raw answer
 ```
 
 Each profile signs in in its own Chrome profile, so one account's kp.org
-cookies never sign in another. `KP_PROFILE` stands in for `--profile`; there
-is no default.
+cookies never sign in another. Every command that uses a sign-in needs
+`--profile`; there is no default, and no variable or setting picks one. The
+other commands refuse it.
 
-Coming from kp v0.1.x, `kp profiles migrate <NAME>` moves the sign-ins and
-client credentials it kept, one Keychain item each, into the vault and the
-profile: no network and no new approval.
+Coming from kp v0.1.x, `kp profiles migrate <NAME> [--org <ORG>] [--patient
+<WHO>]` moves the sign-ins it kept, one Keychain item each, into the vault and
+the profile, and the client credentials into the vault: no network and no new
+approval. The rows not chosen stay for another profile.
 
 `records export` pulls every claim (`ExplanationOfBenefit`), coverage,
 encounter and pharmacy dispense Kaiser serves for the member, then the
@@ -133,15 +134,15 @@ that fixes it.
 | Command | Does |
 |---|---|
 | `kp orgs list`, `kp orgs search <TEXT>` | the health plan and its sandbox (`org-list/v1`) |
-| `kp profiles list` | the profiles, one per kp.org account (`profile-list/v1`) |
-| `kp profiles add <NAME>` | add one: 1 to 32 lowercase letters, digits, `-` or `_` |
-| `kp profiles remove <NAME> [--force]` | its sign-ins, its browser profile and its config; asks first |
-| `kp profiles migrate <NAME>` | kp v0.1.x's sign-ins and client credentials into the vault and the profile |
+| `kp profiles list\|add\|rename\|remove\|leftovers` | the profiles, one per kp.org account, and what is kept that no profile has (`profile-list/v1`, `profile-change/v1`, `profile-leftovers/v1`, `profile-leftover-removed/v1`); a name is 1 to 32 lowercase letters, digits, `-` or `_`; `remove` takes its sign-ins and its browser profile, and asks first |
+| `kp profiles migrate <NAME> [--org <ORG>] [--patient <WHO>]` | kp v0.1.x's sign-ins and client credentials into the vault and the profile |
 | `kp registration [--sandbox]` | what to enter at developer.kp.org for production's client, or the sandbox's, on the configured redirect port (`registration/v2`) |
 | `kp auth set-credential [--sandbox] [--overwrite]` | store the app's client id and secret (shared by every profile) |
 | `kp auth login --profile <NAME> [--org sandbox] [--label <WHO>] [--no-browser] [--timeout <MIN>]` | sign a member in; waits up to `--timeout` minutes (default 10, at most 60) |
 | `kp auth status --profile <NAME>` | what is stored (`auth-status/v1`), per environment and member; `clients` has a row per environment: medical-common's `registration` and `configured`, the `environment`, `stored` and `remedy` kp has always given, and `error` for an entry that does not read; a sign-in that does not read has its `error` and `remedy`; `unmigrated` counts what kp v0.1.x left (`kp profiles migrate <NAME>` moves it), or has the `error` and `remedy` of a v0.1.x `state.json` that does not read |
 | `kp auth logout --profile <NAME> [--patient <WHO>] [--org <ORG>] [--forget]` | remove the profile's sign-ins; `--forget`, once no other profile holds one, also what they share: the client credentials, kp v0.1.x's Keychain items, and the vault's key |
+| `kp auth key [--no-dialog] [--wait <SECONDS>]` | asks the keychain for the vault's key and says what it did (`auth-key/v1`); run it first after an install, at the screen |
+| `kp auth reset [--force]` | removes every sign-in, the client credentials and the vault's key, for every `--config`, and what kp v0.1.x kept that this config's `state.json` lists; asks first (`auth-reset/v1`) |
 | `kp patients list --profile <NAME> [--status] [--org <ORG>]` | the profile's members (`patient-list/v1`); `--status` reads each sign-in: `usable`, `refused`, and `error` and `remedy` for one that does not read |
 | `kp records export --profile <NAME> --ndjson\|-o <DIR> [--since <DATE>]` | the member's records as `records-stream/v1`; `-o` for the sandbox only |
 | `kp api --profile <NAME> GET <PATH>` | one FHIR read as the member |
@@ -149,9 +150,62 @@ that fixes it.
 | `kp self-update`, `kp completions <SHELL>`, `kp info` | the family's standard commands; `info`'s `clients` says whether each environment's client is stored, without the Keychain, with `error` when the vault's directory does not read |
 
 Every command takes `--json`, except `records export --ndjson`, whose
-output is already the NDJSON stream. Exit codes: 0 ok, 2 usage or no client
-stored (reason `no_client`), 3 auth, 4 not found, 5 upstream, 6 confirmation
-required.
+output is already the NDJSON stream.
+
+| Exit code | When |
+|---|---|
+| 0 | ok |
+| 1 | other errors. From the keychain, for every command but `auth key`: the vault's key is lost (`kp auth reset`), or it was not given: its dialog was denied, or the keychain is locked with nobody to ask (`error.reason` is `key_not_read`; nothing is lost, so run the command again and allow it). While the dialog is open the command waits |
+| 2 | usage, or no client stored (reason `no_client`) |
+| 3 | no sign-in is stored, Kaiser ended it, it was removed while the command ran, or what is stored does not read. `error.remedy` has the command. Also `auth key` when it was not given the vault's key: a denied dialog, `--no-dialog` when one is needed, or `--wait` ran out (`error.reason` is `key_not_read`; nothing is lost) |
+| 4 | not found |
+| 5 | Kaiser or the network failed, partway through an export too; the keychain is out of reach (`error.reason` is `keychain_unreachable`: the process outlived its login session, or runs with another HOME); or another kp held the lock on the stored sign-ins for too long |
+| 6 | a command that asks first (`auth reset`, `profiles remove`, `profiles leftovers --remove`) without a terminal to ask on and without `--force` |
+
+## Profiles
+
+What kp keeps for a profile is its sign-ins, the vault entries `<storage
+name>/<organization>/<member>`, and its Chrome profile. The client credentials
+are every profile's (`_client/<environment>`).
+
+A storage name is a profile's own and never changes: the name the profile was
+added with, or for one added since `profiles rename` came, that name and 16
+random hex digits (`storage_name` in the config). So a rename keeps the
+sign-ins, and a profile removed and added again, or a config made anew, starts
+signed out. `profiles leftovers` lists what is kept that no profile in this
+config has, and `--remove <STORAGE_NAME>` deletes one after asking.
+
+`medrec refresh` finds a source's login by the profile's name. After a rename,
+bind the source again: `medrec --profile <FOLDER> refresh add --source <ID>
+--provider-profile <NEW NAME>`.
+
+### Upgrading to v0.4.0
+
+Nothing to do for sign-ins or the client credentials. Scripts change where they
+relied on one of these:
+
+- `KP_PROFILE` is not read. Pass `--profile`.
+- `profiles add` and `profiles remove` print `profile-change/v1` (they printed
+  `profile-add/v1` and `profile-remove/v1`). Adding a configured profile is exit
+  2 (it was 0).
+- `auth status` and `patients list --status` return the keychain's error, exit
+  1 or 5, when the vault's key was not given, is lost or is out of reach. They
+  were exit 0, each sign-in with an `error`. A damaged sign-in, or one a newer
+  kp stored, is still its own row's `error`.
+- `records export` ends incomplete with exit 5 when its token cannot be renewed
+  partway for another reason than a refusal (a server error, no connection). It
+  skipped what was left and was exit 0.
+- A keychain out of reach is exit 5, `keychain_unreachable`; a lost vault key
+  is `vault_key_unusable`.
+- `profiles migrate` takes `--org` and `--patient`, adds the profile first, and
+  its `profile-migrate/v1` has `left`, the rows that stay for another profile.
+- `kp --version` adds the commit and the build time after the number; `kp -V`
+  prints the number alone.
+
+Going back to v0.3.2 works until a profile is added or renamed. After that v0.3.2
+refuses the config (exit 1, "was written by a newer version") and changes
+nothing. Before going back, remove each profile added since and rename each
+renamed one back, with this release.
 
 ## Build
 
