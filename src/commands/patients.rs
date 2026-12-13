@@ -37,15 +37,14 @@ pub fn run(ctx: &Ctx, cmd: &PatientsCmd) -> Result<(), CliError> {
 /// `remedy` as kp's command.
 pub fn list(ctx: &Ctx, status: bool, org: Option<&str>) -> Result<Value, CliError> {
     let org = org.map(kaiser::resolve_org).transpose()?;
-    let config = ctx.config()?;
-    let profile = ctx.profile(&config)?;
-    let contexts: Vec<_> = ctx
-        .settings(&config, &profile)?
+    let (signed_in, settings) = ctx.profile()?;
+    let profile = signed_in.name();
+    let contexts: Vec<_> = settings
         .grants
         .into_iter()
         .filter(|c| org.is_none_or(|e| c.organization == e.org_id()))
         .collect();
-    let sessions = ctx.sessions(&profile);
+    let sessions = ctx.sessions(&signed_in);
     let mut list = serde_json::to_value(patient_list(
         contexts.iter().map(|c| c.patient_context()).collect(),
     ))
@@ -69,8 +68,11 @@ pub fn list(ctx: &Ctx, status: bool, org: Option<&str>) -> Result<Value, CliErro
                         .is_some_and(|s| s.refused_at.is_some())
                         .into();
                 }
+                // The keychain did not give the key, or it is lost: no
+                // sign-in reads, and none is signed out.
+                Err(e) if !super::of_one_entry(&e) => return Err(super::lost_key(e)),
                 Err(e) => {
-                    let e = super::sign_in_again(e, &profile, c);
+                    let e = super::sign_in_again(e, profile, c);
                     row["usable"] = false.into();
                     row["refused"] = Value::Null;
                     row["error"] = e.message().into();

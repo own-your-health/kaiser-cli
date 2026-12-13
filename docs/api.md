@@ -409,11 +409,12 @@ proxies and from members under 18.
 | `--since D` | `&_lastUpdated=geD` on each search; the member's `Patient` and every referenced read come whole (`since_unbounded`) | as above |
 | References | a read of each `Coverage`, `Location`, `Organization`, `Patient`, `Practitioner` the results name, relative or absolute on the base (scheme and host in any case), not yet written; contained (`#…`), `urn:`, conditional and other servers' references are left alone | skip that resource (`forbidden`, `not_found`, `upstream`); a reference on the base whose id FHIR does not allow is an `invalid_reference` skip naming the type and the id's length, never the id |
 | Renewal | before a request, a lapsed access token is renewed with the refresh token; a 401 is renewed once and the request retried | stop: exit 3, `kp auth login`; exit 2 (`no_client`) when no client is stored for the environment |
-| Stored sign-in | the member's pk-med-smart session, the vault entry `<profile>/<org>/<member>` | stop: exit 1, `kp auth logout` then `kp auth login` (each with `--profile`) when it does not read, `kp self-update` when a newer kp wrote it |
+| Stored sign-in | the member's pk-med-smart session, the vault entry `<storage name>/<org>/<member>` | stop: exit 1, `kp auth logout` then `kp auth login` (each with `--profile`) when it does not read, `kp self-update` when a newer kp wrote it |
 
 The export stops, with `complete: false` in the trailer and the error's exit
-code, only when the sign-in is refused, the server is unreachable or the
-output fails. Kaiser's guide does not say how long its access and refresh
+code, only when the sign-in is refused, the server is unreachable, a token
+cannot be renewed partway (one try; exit 5 for a 5xx or no answer), the sign-in
+was removed meanwhile (exit 3), or the output fails. Kaiser's guide does not say how long its access and refresh
 tokens last or whether a refresh rotates the refresh token; pk-med-smart
 stores whatever the token response returns. In the sandbox the access token
 lasted one hour and the consent one year.
@@ -429,7 +430,7 @@ and production may serve what the server declares.
 `kaiser-health-plan` (production) and `kaiser-health-plan-sandbox` are
 separate organizations in `orgs list`, with separate client credentials
 (the vault entries `_client/production`, `_client/sandbox`) and sign-ins
-(`<profile>/<org>/<patient>`), so a sandbox member never lands in the household's
+(`<storage name>/<org>/<patient>`), so a sandbox member never lands in the household's
 records as a real one. A production sign-in goes to Kaiser's server only
 (https on `kp.org`); a sandbox one to Kaiser's or to a server on this
 machine (medical-common's mock). kp refuses any other `fhir_base` before

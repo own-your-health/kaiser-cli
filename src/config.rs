@@ -39,7 +39,7 @@ pub struct Config {
 
 /// A profile's settings: the members its kp.org account signed in, one per
 /// (organization, member). Their tokens are in the vault, as
-/// `<profile>/<organization>/<member>`.
+/// `<storage name>/<organization>/<member>`.
 #[derive(Debug, Default, Clone, Serialize, Deserialize)]
 pub struct ProfileSettings {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -56,6 +56,13 @@ impl ProfileSettings {
     pub fn remove(&mut self, organization: &str, id: &str) {
         self.grants
             .retain(|c| !(c.organization == organization && c.id == id));
+    }
+
+    /// The grant of `context`'s organization and member.
+    pub fn find(&self, context: &Context) -> Option<&Context> {
+        self.grants
+            .iter()
+            .find(|c| c.account() == context.account())
     }
 }
 

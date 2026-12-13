@@ -11,17 +11,17 @@
 
   ```sh
   make install && make mock     # in another terminal
-  export KP_KEYCHAIN_SERVICE=piekstra.kp.dogfood KP_PROFILE=dogfood
+  export KP_KEYCHAIN_SERVICE=piekstra.kp.dogfood
   kp config set fhir_base <the mock's FHIR base>
   kp profiles add dogfood
   printf '%s' '<the printed pair>' | kp auth set-credential --sandbox --stdin
-  kp auth login --org sandbox --no-browser   # then open the printed address
-  kp records export -o /tmp/kp-mock
-  kp auth logout --forget && kp profiles remove dogfood --force
+  kp auth login --profile dogfood --org sandbox --no-browser   # then open the printed address
+  kp records export --profile dogfood -o /tmp/kp-mock
+  kp auth logout --profile dogfood --forget && kp profiles remove dogfood --force
   ```
 
   With `KP_KEYCHAIN_SERVICE` set, the vault lives beside the config
-  (`vault.<service>/`), and `auth logout --forget` removes its key item
+  (`vault/<service>/`), and `auth logout --forget` removes its key item
   once nothing is left in it.
 
 - Then Kaiser's sandbox, with `fhir_base` unset and the app's sandbox pair

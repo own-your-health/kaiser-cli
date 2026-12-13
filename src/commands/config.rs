@@ -28,17 +28,13 @@ pub fn run(ctx: &Ctx, cmd: &ConfigCmd) -> Result<(), CliError> {
             Ok(())
         }
         ConfigCmd::Set { key, value } => {
-            let mut cfg: Config = ctx.config()?;
-            cfg.set(key, value)?;
-            ctx.save_config(&cfg)?;
+            ctx.update(|cfg| cfg.set(key, value))?;
             ctx.note(format!("{key} set"));
             Ok(())
         }
         ConfigCmd::Unset { key } => {
-            // Not `ctx.config()`, which refuses a retired key this removes.
-            let mut cfg: Config = ctx.store.load()?;
-            cfg.unset(key)?;
-            ctx.save_config(&cfg)?;
+            // Not `ctx.update`, which refuses a retired key this removes.
+            ctx.store.update(|cfg: &mut Config| cfg.unset(key))?;
             ctx.note(format!("{key} unset"));
             Ok(())
         }

@@ -26,6 +26,15 @@ written approval; kp does neither.
 - A token is sent only to Kaiser's API origin; a URL from outside the
   binary must be `https` (or `http` to this machine for a test server)
   before a credential travels with it.
+- Every command that uses a sign-in names its profile, with no default, and
+  each profile signs in in its own Chrome profile.
+- A keychain dialog that is denied, or a keychain out of reach, stops `auth
+  login` before its window opens, with nothing changed. `auth logout` and
+  `profiles remove` delete by name and need no key; with the keychain out of
+  reach or Chrome open on the profile, `profiles remove` changes nothing. `auth
+  reset` removes every sign-in, the client credentials and the vault's key, for
+  every `--config`. A command still running with a sign-in that was removed
+  stops at its next request. Kaiser is not told of a removal.
 - kp reads; it never writes to Kaiser.
 - The test suite and `make verify` never read the real Keychain
   (`KP_KEYCHAIN_SERVICE` points them at an empty service, and the vault at

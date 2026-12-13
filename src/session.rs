@@ -1,6 +1,6 @@
 //! The member sign-ins a profile holds: pk-med-smart's `SmartSession` in
 //! kp's vault, one entry per (organization, member) named
-//! `<profile>/<organization>/<member>` (`ProfileSessions`), and a grant for
+//! `<storage name>/<organization>/<member>` (`ProfileSessions`), and a grant for
 //! each in the profile's settings (`Context`), so `patients list` reads no
 //! keychain item.
 
@@ -9,13 +9,14 @@ use std::sync::{Arc, Mutex};
 use pk_cli_auth::oauth::{ClientAuth, OAuthClient};
 use pk_cli_auth::refresh_lock::RefreshLock;
 use pk_cli_auth::vault::Vault;
-use pk_cli_config::profile::ProfileName;
+use pk_cli_config::profile::{ProfileName, StoredProfile};
+use pk_cli_config::ConfigStore;
 use pk_cli_core::transport::Transport;
 use pk_cli_core::CliError;
 use pk_cli_secrets::Secret;
 use pk_med_records::dto::{kind, relationship};
 use pk_med_records::PatientContext;
-use pk_med_smart::{ProfileSessions, Renewer, SessionStore, SmartSession};
+use pk_med_smart::{Renewer, SessionStore, SmartSession};
 use serde::{Deserialize, Serialize};
 
 use crate::credentials::ClientCredentials;
@@ -186,7 +187,8 @@ pub fn now() -> u64 {
 pub struct Live<T> {
     pub account: String,
     vault: Arc<Vault>,
-    profile: ProfileName,
+    profile: StoredProfile,
+    config: Arc<ConfigStore>,
     lock: RefreshLock,
     oauth: OAuthClient<T>,
     client: ClientCredentials,
@@ -198,13 +200,14 @@ impl<T: Transport + Clone + Send + Sync + 'static> Live<T> {
     pub fn start(
         transport: T,
         vault: Arc<Vault>,
-        profile: ProfileName,
+        profile: StoredProfile,
+        config: Arc<ConfigStore>,
         lock: RefreshLock,
         client: ClientCredentials,
         context: &Context,
     ) -> Result<Self, CliError> {
         let account = context.account();
-        let sessions = ProfileSessions::new(&vault, profile.clone());
+        let sessions = crate::commands::sessions(&vault, &profile, &config);
         // Where the stored sign-in points is checked before a renewal sends
         // the client id and secret to its token endpoint.
         if let Some(stored) = sessions.load(&account)? {
@@ -221,6 +224,7 @@ impl<T: Transport + Clone + Send + Sync + 'static> Live<T> {
             account,
             vault,
             profile,
+            config,
             lock,
             oauth,
             client,
@@ -236,18 +240,25 @@ impl<T: Transport + Clone + Send + Sync + 'static> Live<T> {
         self.session().fhir_base
     }
 
-    /// The bearer for the next request: the current token, or after Kaiser
-    /// refused `refused`, a renewed one.
+    /// The bearer for the next request: the current token, renewed first when it
+    /// has lapsed, or after Kaiser refused `refused`, a renewed one. Each renewal
+    /// is held to the session this run has, and a sign-in that was removed
+    /// meanwhile ends the run; the first error is the run's
+    /// (`FhirClient::bearer_with`).
     pub fn bearer(&self, refused: Option<&Secret>) -> Result<Secret, CliError> {
-        let Some(refused) = refused else {
-            return Ok(self.session().bearer());
-        };
+        let mut current = self.session();
         let auth = client_auth(&self.client);
-        let sessions = ProfileSessions::new(&self.vault, self.profile.clone());
-        let renewed = Renewer::new(&sessions, &self.lock, &self.oauth, &auth, &KaiserQuirks)
-            .after_refusal(&self.account, refused.expose(), now())?;
-        let bearer = renewed.bearer();
-        *self.current.lock().expect("the session lock") = renewed;
+        let sessions = crate::commands::sessions(&self.vault, &self.profile, &self.config);
+        let renewer = Renewer::new(&sessions, &self.lock, &self.oauth, &auth, &KaiserQuirks);
+        let now = match refused {
+            None => renewer.keep_fresh(&current, now())?,
+            Some(refused) => {
+                current.tokens.access_token = refused.expose().to_string();
+                renewer.after_refusal(&current, now())?
+            }
+        };
+        let bearer = now.bearer();
+        *self.current.lock().expect("the session lock") = now;
         Ok(bearer)
     }
 }
