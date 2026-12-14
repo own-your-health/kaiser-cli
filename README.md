@@ -142,7 +142,7 @@ that fixes it.
 | `kp auth status --profile <NAME>` | what is stored (`auth-status/v1`), per environment and member; `clients` has a row per environment: medical-common's `registration` and `configured`, the `environment`, `stored` and `remedy` kp has always given, and `error` for an entry that does not read; a sign-in that does not read has its `error` and `remedy`; `unmigrated` counts what kp v0.1.x left (`kp profiles migrate <NAME>` moves it), or has the `error` and `remedy` of a v0.1.x `state.json` that does not read |
 | `kp auth logout --profile <NAME> [--patient <WHO>] [--org <ORG>] [--forget]` | remove the profile's sign-ins; `--forget`, once no other profile holds one, also what they share: the client credentials, kp v0.1.x's Keychain items, and the vault's key |
 | `kp auth key [--no-dialog] [--wait <SECONDS>]` | asks the keychain for the vault's key and says what it did (`auth-key/v1`); run it first after an install, at the screen |
-| `kp auth reset [--force]` | removes every sign-in, the client credentials and the vault's key, for every `--config`, and what kp v0.1.x kept that this config's `state.json` lists; asks first (`auth-reset/v1`, the family's: `entries_removed`, and `sessions_removed`, the same count, deprecated: it goes at the next minor version; `ended_at_provider: false`, since Kaiser is not told; its `remedy` names `kp auth set-credential` and then `kp auth login --profile <NAME>` for each profile of this config that listed members) |
+| `kp auth reset [--force]` | removes every sign-in, the client credentials and the vault's key, for every `--config`, and what kp v0.1.x kept that this config's `state.json` lists; asks first (`auth-reset/v1`, the family's: `entries_removed`, and `sessions_removed`, the same count, deprecated: it goes at the next minor version; `ended_at_provider: false`, since Kaiser is not told; its `remedy` names `kp auth set-credential` and then `kp auth login --profile <NAME>` for each profile of this config that listed members, or one whose settings do not read; when the config does not read, it says who signs in again is not known, and why) |
 | `kp patients list --profile <NAME> [--status] [--org <ORG>]` | the profile's members (`patient-list/v1`); `--status` reads each sign-in: `usable`, `refused`, and `error` and `remedy` for one that does not read |
 | `kp records export --profile <NAME> --ndjson\|-o <DIR> [--since <DATE>]` | the member's records as `records-stream/v1`; `-o` for the sandbox only |
 | `kp api --profile <NAME> GET <PATH>` | one FHIR read as the member |
@@ -168,9 +168,10 @@ code: exit 1 at a terminal, exit 3 without one past its wait, and exit 3 from
 that must tell "allow the keychain's dialog" from "sign in again" reads
 `error.reason`.
 
-`records export --ndjson` that fails before its stream begins, without
-`--json`, prints the error line, then its `--json` error document as the last
-line of stderr, so medrec reads why; stdout stays empty.
+`records export --ndjson` that fails before its stream begins prints the error
+line, then its `--json` error document as the last line of stderr, so medrec
+reads why; stdout stays empty. `--ndjson` with `--json` is refused (exit 2),
+with its document on stdout as `--json` asks, since no stream begins.
 
 ## Profiles
 

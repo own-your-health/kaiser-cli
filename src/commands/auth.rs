@@ -72,15 +72,31 @@ fn reset(ctx: &Ctx, force: bool) -> Result<(), CliError> {
     }
     let v = reset_done(ctx)?;
     output::emit(ctx.json(), "auth-reset", v, |v| {
-        println!(
-            "Removed {} stored secret(s) and the vault's key.",
-            v["entries_removed"]
-        );
-        if let Some(r) = v["remedy"].as_str() {
-            println!("{}{}", r[..1].to_uppercase(), &r[1..]);
-        }
+        println!("{}", reset_text(v))
     });
     Ok(())
+}
+
+/// What `auth reset` prints without `--json`: the count, then the remedy.
+pub fn reset_text(v: &Value) -> String {
+    let mut text = format!(
+        "Removed {} stored secret(s) and the vault's key.",
+        v["entries_removed"]
+    );
+    if let Some(r) = v["remedy"].as_str() {
+        text.push('\n');
+        text.push_str(&capitalised(r));
+    }
+    text
+}
+
+/// `s` with its first letter upper case, whatever its width in bytes.
+pub fn capitalised(s: &str) -> String {
+    let mut chars = s.chars();
+    match chars.next() {
+        Some(first) => first.to_uppercase().chain(chars).collect(),
+        None => String::new(),
+    }
 }
 
 /// The reset itself, once asked, and its `auth-reset/v1` document.
@@ -101,18 +117,18 @@ pub fn reset_done(ctx: &Ctx) -> Result<Value, CliError> {
     })?;
     // The profiles of this config that listed members: each signs in again, after
     // the client is stored again.
-    let again: Vec<String> = match ctx.configured() {
-        Ok(profiles) => profiles
+    // One whose settings do not read may have listed members: it is named too.
+    let again: Result<Vec<String>, CliError> = ctx.configured().map(|profiles| {
+        profiles
             .names()
             .filter(|n| {
                 profiles
                     .settings::<crate::config::ProfileSettings>(n)
-                    .is_ok_and(|s| !s.grants.is_empty())
+                    .map_or(true, |s| !s.grants.is_empty())
             })
             .map(|n| format!("`{BIN} auth login --profile {n}`"))
-            .collect(),
-        Err(_) => Vec::new(),
-    };
+            .collect()
+    });
     // The family's `auth-reset/v1` (cli-common DESIGN §2.5): `entries_removed`.
     // `sessions_removed` is the earlier name for the count, deprecated, and goes at
     // the next minor.
@@ -121,14 +137,22 @@ pub fn reset_done(ctx: &Ctx) -> Result<Value, CliError> {
         "sessions_removed": removed,
         "ended_at_provider": false,
     });
-    v["remedy"] = if again.is_empty() {
-        format!("store the client again: `{BIN} auth set-credential`").into()
-    } else {
-        format!(
+    v["remedy"] = match again {
+        Ok(again) if again.is_empty() => {
+            format!("store the client again: `{BIN} auth set-credential`").into()
+        }
+        Ok(again) => format!(
             "store the client again with `{BIN} auth set-credential`, then sign in again: {}",
             again.join(", ")
         )
-        .into()
+        .into(),
+        // Who signed in is not known: the remedy says so, and why.
+        Err(e) => format!(
+            "store the client again with `{BIN} auth set-credential`, then sign in again with \
+             `{BIN} auth login --profile <NAME>` for each profile that listed members; which \
+             ones is not known, since this config did not read: {e}"
+        )
+        .into(),
     };
     Ok(v)
 }
