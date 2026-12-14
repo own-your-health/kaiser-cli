@@ -772,6 +772,31 @@ fn logout_forget_keeps_a_broken_old_state_file_and_removes_the_rest() {
     assert!(ctx.vault.names().unwrap().is_empty());
 }
 
+/// `auth reset` takes the client and every sign-in, and its document is the
+/// family's `auth-reset/v1`: `entries_removed`, with `sessions_removed` kept
+/// for this version (deprecated), and the commands that store and sign in
+/// again.
+#[test]
+fn a_reset_takes_every_entry_and_names_who_signs_in_again() {
+    let dir = tempfile::tempdir().unwrap();
+    let mock = MockServer::start();
+    let ctx = ctx(dir.path(), &mock);
+    login(&ctx, "adult1");
+    let stored = ctx.vault.names().unwrap().len();
+    assert_eq!(stored, 2, "the client and the sign-in");
+    let v = commands::auth::reset_done(&ctx).unwrap();
+    assert_eq!(v["entries_removed"], stored, "{v}");
+    assert_eq!(v["sessions_removed"], v["entries_removed"], "{v}");
+    assert_eq!(v["ended_at_provider"], false, "{v}");
+    assert_eq!(
+        v["remedy"],
+        "store the client again with `kp auth set-credential`, then sign in again: \
+         `kp auth login --profile adult1`",
+        "{v}"
+    );
+    assert!(ctx.vault.names().unwrap().is_empty());
+}
+
 #[test]
 fn a_sign_in_finishes_when_chrome_does_not_open_and_the_address_is_opened_by_hand() {
     let dir = tempfile::tempdir().unwrap();

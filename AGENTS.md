@@ -111,8 +111,9 @@ Medical records are the most sensitive data a household has.
   their scratch config; the in-process
   tests give the vault cli-common's `MemoryKeys` and a temporary
   directory.
-- If a `kp` call hangs, it waits on a Keychain approval. Stop calling it and
-  tell the owner; a retry only raises another dialog.
+- If a `kp` call hangs, it waits on a Keychain approval; without a terminal it
+  ends after 60 seconds with exit 3 (`key_not_read`). Stop calling it and tell
+  the owner; a retry only raises another dialog.
 
 ## Conventions
 

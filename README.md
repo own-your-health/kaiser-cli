@@ -142,7 +142,7 @@ that fixes it.
 | `kp auth status --profile <NAME>` | what is stored (`auth-status/v1`), per environment and member; `clients` has a row per environment: medical-common's `registration` and `configured`, the `environment`, `stored` and `remedy` kp has always given, and `error` for an entry that does not read; a sign-in that does not read has its `error` and `remedy`; `unmigrated` counts what kp v0.1.x left (`kp profiles migrate <NAME>` moves it), or has the `error` and `remedy` of a v0.1.x `state.json` that does not read |
 | `kp auth logout --profile <NAME> [--patient <WHO>] [--org <ORG>] [--forget]` | remove the profile's sign-ins; `--forget`, once no other profile holds one, also what they share: the client credentials, kp v0.1.x's Keychain items, and the vault's key |
 | `kp auth key [--no-dialog] [--wait <SECONDS>]` | asks the keychain for the vault's key and says what it did (`auth-key/v1`); run it first after an install, at the screen |
-| `kp auth reset [--force]` | removes every sign-in, the client credentials and the vault's key, for every `--config`, and what kp v0.1.x kept that this config's `state.json` lists; asks first (`auth-reset/v1`) |
+| `kp auth reset [--force]` | removes every sign-in, the client credentials and the vault's key, for every `--config`, and what kp v0.1.x kept that this config's `state.json` lists; asks first (`auth-reset/v1`, the family's: `entries_removed`, and `sessions_removed`, the same count, deprecated: it goes at the next minor version; `ended_at_provider: false`, since Kaiser is not told; its `remedy` names `kp auth set-credential` and then `kp auth login --profile <NAME>` for each profile of this config that listed members) |
 | `kp patients list --profile <NAME> [--status] [--org <ORG>]` | the profile's members (`patient-list/v1`); `--status` reads each sign-in: `usable`, `refused`, and `error` and `remedy` for one that does not read |
 | `kp records export --profile <NAME> --ndjson\|-o <DIR> [--since <DATE>]` | the member's records as `records-stream/v1`; `-o` for the sandbox only |
 | `kp api --profile <NAME> GET <PATH>` | one FHIR read as the member |
@@ -155,17 +155,22 @@ output is already the NDJSON stream.
 | Exit code | When |
 |---|---|
 | 0 | ok |
-| 1 | other errors. From the keychain, for every command but `auth key`: the vault's key is lost (`kp auth reset`), or it was not given: its dialog was denied, or the keychain is locked with nobody to ask (`error.reason` is `key_not_read`; nothing is lost, so run the command again and allow it). While the dialog is open the command waits |
+| 1 | other errors. From the keychain, for every command but `auth key`: the vault's key is lost (`kp auth reset`), or it was not given at a terminal: its dialog was denied there, or the keychain is locked; nothing is lost, so run the command again and allow it. While the dialog is open the command waits |
 | 2 | usage, or no client stored (reason `no_client`) |
-| 3 | no sign-in is stored, Kaiser ended it, it was removed while the command ran, or what is stored does not read. `error.remedy` has the command. Also `auth key` when it was not given the vault's key: a denied dialog, `--no-dialog` when one is needed, or `--wait` ran out (`error.reason` is `key_not_read`; nothing is lost) |
+| 3 | no sign-in is stored, Kaiser ended it, it was removed while the command ran, or what is stored does not read. `error.remedy` has the command. Also the vault's key not given with nobody to answer: a read without a terminal that waited 60 seconds for its dialog (`KP_KEYCHAIN_WAIT` sets another wait in seconds, `0` for none; do not run it again at once, since each run raises another dialog: answer it, or run `kp auth key` at the screen), `profiles leftovers` with `--no-dialog` or `--wait`, and `auth key` whenever it did not get the key (a denied dialog, `--no-dialog` when one is needed, `--wait` ran out) |
 | 4 | not found |
 | 5 | Kaiser or the network failed, partway through an export too; the keychain is out of reach (`error.reason` is `keychain_unreachable`: the process outlived its login session, or runs with another HOME); or another kp held the lock on the stored sign-ins for too long |
 | 6 | a command that asks first (`auth reset`, `profiles remove`, `profiles leftovers --remove`) without a terminal to ask on and without `--force` |
 
-A key that was not given is exit 1 from every command but `auth key`, and exit 3
-from `auth key` (cli-common's `auth key` contract, DESIGN.md §1.4). A script that
-must tell "allow the keychain's dialog" from "sign in again" reads `error.reason`:
-`key_not_read` is the dialog, whatever the exit code.
+A key that was not given has `error.reason` `key_not_read`, whatever the exit
+code: exit 1 at a terminal, exit 3 without one past its wait, and exit 3 from
+`auth key` always (cli-common's `auth key` contract, DESIGN.md §1.4). A script
+that must tell "allow the keychain's dialog" from "sign in again" reads
+`error.reason`.
+
+`records export --ndjson` that fails before its stream begins, without
+`--json`, prints the error line, then its `--json` error document as the last
+line of stderr, so medrec reads why; stdout stays empty.
 
 ## Profiles
 
@@ -183,6 +188,27 @@ config has, and `--remove <STORAGE_NAME>` deletes one after asking.
 `medrec refresh` finds a source's login by the profile's name. After a rename,
 bind the source again: `medrec --profile <FOLDER> refresh add --source <ID>
 --provider-profile <NEW NAME>`.
+
+### Upgrading to v0.5.0
+
+To v0.5.0 (cli-common v0.57.0, medical-common v0.6.21), nothing to do for
+sign-ins or the client credentials. Scripts change where they relied on one of
+these:
+
+- `auth-reset/v1` counts what went as `entries_removed`, with
+  `ended_at_provider: false`. `sessions_removed`, the same count, is still there
+  and deprecated: it goes at the next minor version.
+- A command that nobody watches no longer waits for ever for the keychain:
+  without a terminal it ends after 60 seconds with exit 3 (`key_not_read`).
+  `KP_KEYCHAIN_WAIT` sets another wait in seconds, `0` for none. At a terminal
+  nothing changes.
+- A missing, unknown or malformed `--profile` has a reason in the JSON error:
+  `profile_required`, `profile_unknown`, `profile_invalid`. Exit 2, as before.
+- `records export --ndjson` without `--json` that fails before its stream begins
+  ends stderr with its error document.
+
+Going back to v0.4.0 needs nothing: the config and the vault are as v0.4.0 left
+them.
 
 ### Upgrading to v0.4.0
 

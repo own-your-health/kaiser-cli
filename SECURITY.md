@@ -22,7 +22,10 @@ written approval; kp does neither.
   credential store under the service `piekstra.kp`. They are never printed,
   logged, written to a file unencrypted, or taken from the command line.
 - kp's own files (the config with each profile's member ids, the vault)
-  are owner-only and written whole.
+  are owner-only and written whole. The config holds no secret. The first
+  storage name written to it leaves a copy of the file as it was beside it,
+  `config.json.before-storage-names` (owner-only), for going back to a release
+  before.
 - A token is sent only to Kaiser's API origin; a URL from outside the
   binary must be `https` (or `http` to this machine for a test server)
   before a credential travels with it.
@@ -35,6 +38,9 @@ written approval; kp does neither.
   reset` removes every sign-in, the client credentials and the vault's key, for
   every `--config`. A command still running with a sign-in that was removed
   stops at its next request. Kaiser is not told of a removal.
+- A keychain dialog nobody answers: at a terminal the command waits for it;
+  without one, it ends after 60 seconds with exit 3 (`key_not_read`), and
+  `KP_KEYCHAIN_WAIT` sets another wait.
 - kp reads; it never writes to Kaiser.
 - The test suite and `make verify` never read the real Keychain
   (`KP_KEYCHAIN_SERVICE` points them at an empty service, and the vault at
