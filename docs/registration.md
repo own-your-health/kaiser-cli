@@ -35,7 +35,7 @@ Nothing on the portal, in Kaiser's guide or in its terms mentions a fee.
 - A phone that takes a text or a call, for the portal's sign-in code.
 - Later, to sign in through kp: the member's kp.org account.
 
-Steps 1, 5 and 6 need you at the screen: the email and phone codes, and
+Steps 1, 5 and 6 need a person: the email and phone codes, and
 copying the secret. kp cannot do them.
 
 ## 1. Create a developer account
